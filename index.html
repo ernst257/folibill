@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FolioBill — Multilingual Quotes, Invoices &amp; Income Tracker</title>
+  <meta name="description" content="Create crisp, designer-grade quotes, invoices, and receipts in 8 languages. Instant vector PDF export, 100% private local storage.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div class="brand-text">
+        <div class="brand-title">
+          <span>FolioBill</span>
+          <span class="badge-edition badge-free" id="editionBadge">Free</span>
+        </div>
+        <div class="brand-sub" data-i18n="appTagline">Quotes, Invoices &amp; Tracker</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <button class="nav-tab active" data-tab="editor" data-i18n="navEditor">Document</button>
+      <button class="nav-tab" data-tab="history" data-i18n="navHistory">Saved &amp; Clients</button>
+      <button class="nav-tab" data-tab="ledger">
+        <span data-i18n="navLedger">Income Tracker</span>
+        <span class="pro-tag" id="ledgerProTag">PRO</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <select id="langSelect" class="lang-select" aria-label="Language"></select>
+      <button class="btn btn-primary" id="btnPrintTop">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span data-i18n="btnPrintPdf">Export PDF / Print</span>
+      </button>
+      <a class="btn btn-upgrade" id="btnUpgradeTop" href="#" target="_blank" rel="noopener" data-i18n="upgradeBtn">Upgrade Pro · $9</a>
+    </div>
+  </header>
+
+  <!-- VIEW 1: STUDIO EDITOR & LIVE A4 DRAFTING DESK -->
+  <main class="view active" id="view-editor">
+    <div class="workspace">
+      <aside class="editor-panel no-print">
+        <div class="editor-toolbar">
+          <div class="toolbar-group">
+            <button class="btn btn-sm" id="btnNewDoc">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-i18n="btnNewDoc">New</span>
+            </button>
+            <button class="btn btn-sm btn-primary" id="btnSaveDoc">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+              <span data-i18n="btnSaveDraft">Save</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="quick-convert-row">
+          <button class="btn" id="btnConvertInv">
+            <span data-i18n="convertToInvoice">To Invoice</span>
+            <span class="pro-tag pro-indicator">PRO</span>
+          </button>
+          <button class="btn" id="btnConvertRec">
+            <span data-i18n="convertToReceipt">To Receipt</span>
+            <span class="pro-tag pro-indicator">PRO</span>
+          </button>
+          <button class="btn" id="btnAddToLedger">
+            <span data-i18n="btnAddToLedger">Log</span>
+            <span class="pro-tag pro-indicator">PRO</span>
+          </button>
+        </div>
+
+        <!-- Accordion: Document Details (Open) -->
+        <details class="section-card" open>
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secDocument">Document Details</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="docType" data-i18n="lblDocType">Document Type</label>
+                <select id="docType">
+                  <option value="quote" data-i18n="docTypeQuote">Quotation</option>
+                  <option value="invoice" data-i18n="docTypeInvoice">Invoice</option>
+                  <option value="receipt" data-i18n="docTypeReceipt">Receipt</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="docNumber" data-i18n="lblDocNo">Number</label>
+                <input id="docNumber" type="text">
+              </div>
+              <div class="field">
+                <label for="docCurrency" data-i18n="lblCurrency">Currency</label>
+                <select id="docCurrency"></select>
+              </div>
+              <div class="field">
+                <label for="docStatus" data-i18n="lblStatus">Status</label>
+                <select id="docStatus">
+                  <option value="draft" data-i18n="statusDraft">Draft</option>
+                  <option value="sent" data-i18n="statusSent">Sent</option>
+                  <option value="paid" data-i18n="statusPaid">Paid</option>
+                  <option value="overdue" data-i18n="statusOverdue">Overdue</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="issueDate" data-i18n="lblIssueDate">Issue Date</label>
+                <input id="issueDate" type="date">
+              </div>
+              <div class="field">
+                <label for="dueDate" data-i18n="lblDueDate">Due / Valid Until</label>
+                <input id="dueDate" type="date">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Accordion: Line Items (Open) -->
+        <details class="section-card" open>
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secItems">Line Items</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="items-head">
+              <span data-i18n="colDesc">Description</span>
+              <span style="text-align:right;" data-i18n="colQty">Qty</span>
+              <span style="text-align:right;" data-i18n="colRate">Rate</span>
+              <span></span>
+            </div>
+            <div class="items-list" id="itemsList"></div>
+            <div class="items-add-wrap">
+              <button class="btn btn-sm" id="btnAddItem" type="button" data-i18n="btnAddItem">+ Add Item</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Accordion: From (Sender) -->
+        <details class="section-card">
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secSender">From</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="form-grid">
+              <div class="field full">
+                <label data-i18n="lblLogo">Logo (local)</label>
+                <div class="logo-controls">
+                  <input id="senderLogo" type="file" accept="image/*">
+                  <button class="btn btn-sm" id="btnClearLogo" type="button" data-i18n="btnClearLogo">Clear</button>
+                </div>
+              </div>
+              <div class="field full">
+                <label for="senderName" data-i18n="lblName">Name / Company</label>
+                <input id="senderName" type="text">
+              </div>
+              <div class="field">
+                <label for="senderEmail" data-i18n="lblEmail">Email</label>
+                <input id="senderEmail" type="email">
+              </div>
+              <div class="field">
+                <label for="senderPhone" data-i18n="lblPhone">Phone</label>
+                <input id="senderPhone" type="text">
+              </div>
+              <div class="field full">
+                <label for="senderTaxId" data-i18n="lblTaxId">Tax / VAT ID</label>
+                <input id="senderTaxId" type="text">
+              </div>
+              <div class="field full">
+                <label for="senderAddress" data-i18n="lblAddress">Address</label>
+                <textarea id="senderAddress" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Accordion: Client -->
+        <details class="section-card">
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secClient">Bill To</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="client-bar">
+              <select id="clientQuickLoad" class="lang-select"></select>
+              <button class="btn btn-sm" id="btnSaveClient" type="button" data-i18n="lblSaveClient">Save Client</button>
+            </div>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="clientName" data-i18n="lblName">Name / Company</label>
+                <input id="clientName" type="text">
+              </div>
+              <div class="field">
+                <label for="clientEmail" data-i18n="lblEmail">Email</label>
+                <input id="clientEmail" type="email">
+              </div>
+              <div class="field">
+                <label for="clientPhone" data-i18n="lblPhone">Phone</label>
+                <input id="clientPhone" type="text">
+              </div>
+              <div class="field full">
+                <label for="clientTaxId" data-i18n="lblTaxId">Tax / VAT ID</label>
+                <input id="clientTaxId" type="text">
+              </div>
+              <div class="field full">
+                <label for="clientAddress" data-i18n="lblAddress">Address</label>
+                <textarea id="clientAddress" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Accordion: Totals & Notes -->
+        <details class="section-card">
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secTotals">Totals &amp; Notes</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="discountType" data-i18n="lblDiscountType">Discount Type</label>
+                <select id="discountType">
+                  <option value="percent" data-i18n="discPercent">Percent (%)</option>
+                  <option value="fixed" data-i18n="discFixed">Fixed Amount</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="discountValue" data-i18n="lblDiscount">Discount</label>
+                <input id="discountValue" type="number" min="0" step="any">
+              </div>
+              <div class="field">
+                <label for="taxLabel" data-i18n="lblTaxLabel">Tax Label</label>
+                <input id="taxLabel" type="text">
+              </div>
+              <div class="field">
+                <label for="taxRate" data-i18n="lblTaxRate">Tax (%)</label>
+                <input id="taxRate" type="number" min="0" max="100" step="any">
+              </div>
+              <div class="field full">
+                <label for="shippingFee" data-i18n="lblShipping">Extra / Shipping</label>
+                <input id="shippingFee" type="number" min="0" step="any">
+              </div>
+              <div class="field full">
+                <label for="paymentInfo" data-i18n="lblPaymentInfo">Payment Details</label>
+                <textarea id="paymentInfo" rows="2"></textarea>
+              </div>
+              <div class="field full">
+                <label for="notes" data-i18n="lblNotes">Notes / Terms</label>
+                <textarea id="notes" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Accordion: Design & Style (Visual Cards!) -->
+        <details class="section-card" open>
+          <summary>
+            <span class="summary-left"><span class="summary-dot"></span><span data-i18n="secStyle">Design &amp; Style</span> <span class="pro-tag pro-indicator">PRO</span></span>
+            <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="section-body">
+            <div class="field" style="padding-top:10px;">
+              <label data-i18n="lblTemplate">Template</label>
+              <div class="tpl-grid" id="tplGrid">
+                <button type="button" class="tpl-card active" data-tpl="classic">
+                  <div class="tpl-mini m-classic"><div class="tpl-mini-bar"></div><div class="tpl-mini-line"></div><div class="tpl-mini-line" style="width:70%;"></div></div>
+                  <span data-i18n="tplClassic">Classic</span>
+                </button>
+                <button type="button" class="tpl-card" data-tpl="modern">
+                  <div class="tpl-mini m-modern"><div class="tpl-mini-head"></div><div class="tpl-mini-body"><div class="tpl-mini-line"></div><div class="tpl-mini-line" style="width:65%;"></div></div></div>
+                  <span data-i18n="tplModern">Modern</span>
+                </button>
+                <button type="button" class="tpl-card" data-tpl="minimal">
+                  <div class="tpl-mini m-minimal"><div class="tpl-mini-bar"></div><div class="tpl-mini-line" style="margin-top:4px;"></div><div class="tpl-mini-line" style="width:60%;"></div></div>
+                  <span data-i18n="tplMinimal">Minimal</span>
+                </button>
+              </div>
+              <select id="tplSelect" style="display:none;">
+                <option value="classic">Classic</option>
+                <option value="modern">Modern</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </div>
+            <div class="field" style="padding-top:10px;">
+              <label data-i18n="lblAccentColor">Accent Color</label>
+              <div class="swatch-row" id="swatchRow"></div>
+            </div>
+            <label class="checkbox-row" style="margin-top:8px;">
+              <input id="showSignature" type="checkbox">
+              <span data-i18n="lblShowSignature">Signature Line</span>
+            </label>
+          </div>
+        </details>
+
+        <!-- Tasteful Dark Pro Card (Bottom of sidebar, never loud spam!) -->
+        <div class="upgrade-banner" id="upgradeBanner">
+          <div>
+            <h4 data-i18n="upgradeBannerTitle">Unlock FolioBill Pro ($9 one-time)</h4>
+            <p data-i18n="upgradeBannerDesc"></p>
+          </div>
+          <a class="btn btn-upgrade" id="btnUpgradeBanner" href="#" target="_blank" rel="noopener" data-i18n="upgradeBtn">Upgrade</a>
+        </div>
+      </aside>
+
+      <!-- Live Drafting Desk A4 Preview -->
+      <section class="preview-stage">
+        <div class="preview-controls no-print">
+          <div class="preview-meta-pill">
+            <span class="live-dot"></span>
+            <span>A4 · 210 × 297 mm</span>
+          </div>
+          <div class="zoom-controls" id="zoomControls">
+            <button type="button" class="zoom-btn" data-zoom="0.72">72%</button>
+            <button type="button" class="zoom-btn active" data-zoom="0.86">86%</button>
+            <button type="button" class="zoom-btn" data-zoom="1">100%</button>
+          </div>
+        </div>
+
+        <div class="sheet-scaler" id="sheetScaler">
+          <article class="sheet tpl-classic" id="previewSheet">
+            <div>
+              <div class="sheet-header">
+                <div>
+                  <img id="pvLogo" class="doc-logo" alt="logo" style="display:none;">
+                  <div class="sender-name" id="pvSenderName"></div>
+                  <div class="muted-hdr" id="pvSenderDetails"></div>
+                </div>
+                <div class="doc-meta">
+                  <h1 class="doc-type-heading" id="pvDocType">INVOICE</h1>
+                  <div class="doc-number-text" id="pvDocNumber">INV-001</div>
+                  <div><span class="status-pill status-draft" id="pvStatus">Draft</span></div>
+                </div>
+              </div>
+
+              <div class="parties-row">
+                <div>
+                  <div class="party-label" data-i18n="secClient">Bill To</div>
+                  <div class="party-name" id="pvClientName"></div>
+                  <div class="party-detail" id="pvClientDetails"></div>
+                </div>
+                <div class="meta-grid">
+                  <span class="k" data-i18n="lblIssueDate">Issue Date</span>
+                  <span class="v" id="pvIssueDate"></span>
+                  <span class="k" data-i18n="lblDueDate">Due Date</span>
+                  <span class="v" id="pvDueDate"></span>
+                  <span class="k" data-i18n="lblCurrency">Currency</span>
+                  <span class="v" id="pvCurrency"></span>
+                </div>
+              </div>
+
+              <table class="inv-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colDesc">Description</th>
+                    <th class="num" style="width:74px;" data-i18n="colQty">Qty</th>
+                    <th class="num" style="width:124px;" data-i18n="colRate">Rate</th>
+                    <th class="num" style="width:132px;" data-i18n="colAmount">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="pvItemsBody"></tbody>
+              </table>
+
+              <div class="totals-wrap">
+                <div class="totals-box" id="pvTotals"></div>
+              </div>
+
+              <div class="notes-grid">
+                <div>
+                  <h5 data-i18n="lblPaymentInfo">Payment Details</h5>
+                  <p id="pvPayment"></p>
+                </div>
+                <div>
+                  <h5 data-i18n="lblNotes">Notes</h5>
+                  <p id="pvNotes"></p>
+                </div>
+              </div>
+
+              <div class="sign-row" id="pvSignRow" style="display:none;">
+                <div class="sign-box" data-i18n="lblSignIssuer">Authorized Signature</div>
+                <div class="sign-box" data-i18n="lblSignClient">Client Acceptance</div>
+              </div>
+            </div>
+
+            <div class="sheet-watermark" id="pvWatermark" data-i18n="watermarkText">Created with FolioBill Free</div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2: SAVED DOCS, CLIENTS & BACKUP -->
+  <section class="view no-print" id="view-history">
+    <div class="container-narrow">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title" data-i18n="secSavedDocs">Saved Documents</h3>
+        </div>
+        <div id="savedDocsWrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title" data-i18n="secSavedClients">Saved Clients</h3>
+        </div>
+        <div id="savedClientsWrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><span data-i18n="secBackup">Data Backup</span> <span class="pro-tag pro-indicator">PRO</span></h3>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" id="btnExportJson" data-i18n="btnExportJson">Export Backup (.json)</button>
+          <label class="btn" style="cursor:pointer;">
+            <span data-i18n="btnImportJson">Import Backup (.json)</span>
+            <input id="inputImportJson" type="file" accept=".json" style="display:none;">
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: INCOME & EXPENSE TRACKER -->
+  <section class="view no-print" id="view-ledger">
+    <div class="container-narrow">
+      <div class="locked-hero" id="ledgerLockedCard" style="display:none;">
+        <span class="pro-tag" style="font-size:11px;padding:3px 9px;">PRO</span>
+        <h2 data-i18n="upgradeBannerTitle">Unlock FolioBill Pro</h2>
+        <p data-i18n="upgradeBannerDesc"></p>
+        <a class="btn btn-upgrade" id="btnUpgradeLedger" href="#" target="_blank" rel="noopener" data-i18n="upgradeBtn">Upgrade Pro · $9</a>
+      </div>
+
+      <div id="ledgerContent">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="ledgerTotalIncome">Total Income</div>
+            <div class="kpi-value kpi-income" id="kpiIncome">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="ledgerTotalExpense">Total Expense</div>
+            <div class="kpi-value kpi-expense" id="kpiExpense">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="ledgerNetProfit">Net Profit</div>
+            <div class="kpi-value kpi-net" id="kpiNet">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title" data-i18n="ledgerTitle">Income &amp; Expense Tracker</h3>
+            <button class="btn btn-sm btn-primary" id="btnExportCsv" data-i18n="btnExportCsv">Export CSV (Excel)</button>
+          </div>
+          <p style="margin:0 0 14px;font-size:12.5px;color:#64748b;" data-i18n="ledgerHint"></p>
+          <div class="ledger-form-row">
+            <div class="field">
+              <label data-i18n="lblEntryType">Type</label>
+              <select id="ledType">
+                <option value="income" data-i18n="typeIncome">Income</option>
+                <option value="expense" data-i18n="typeExpense">Expense</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="lblDate">Date</label>
+              <input id="ledDate" type="date">
+            </div>
+            <div class="field">
+              <label data-i18n="lblCategory">Category</label>
+              <input id="ledCategory" type="text" placeholder="Client / Software">
+            </div>
+            <div class="field">
+              <label data-i18n="lblEntryNote">Description</label>
+              <input id="ledNote" type="text">
+            </div>
+            <div class="field">
+              <label data-i18n="lblAmount">Amount</label>
+              <input id="ledAmount" type="number" step="any" min="0">
+            </div>
+            <button class="btn btn-primary" id="btnAddEntry" type="button" data-i18n="btnAddEntry">Add</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="ledgerTableWrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
