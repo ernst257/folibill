@@ -399,6 +399,15 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title" data-i18n="secSavedDocs">Saved Documents</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="docSearchInput" type="search" placeholder="Search # / client..." style="padding:5px 10px;border:1px solid var(--border);border-radius:7px;font-size:12.5px;min-width:170px;">
+            <select id="docFilterType" class="lang-select" style="height:30px;font-size:12px;">
+              <option value="all">All Types</option>
+              <option value="quote" data-i18n="docTypeQuote">Quotation</option>
+              <option value="invoice" data-i18n="docTypeInvoice">Invoice</option>
+              <option value="receipt" data-i18n="docTypeReceipt">Receipt</option>
+            </select>
+          </div>
         </div>
         <div id="savedDocsWrap"></div>
       </div>
@@ -495,6 +504,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
+  <script src="calc.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>

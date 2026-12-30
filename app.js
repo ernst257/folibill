@@ -2,6 +2,7 @@
   'use strict';
 
   const CFG = window.FOLIOBILL_CONFIG || { edition: 'free', buyUrl: '#', freeMaxDrafts: 2, freeMaxClients: 2 };
+  const CALC = window.FolioBillCalc;
   const IS_PRO = CFG.edition === 'pro';
   const I18N = window.FOLIOBILL_I18N;
   const CURRENCIES = ['USD', 'TWD', 'EUR', 'JPY', 'GBP', 'KRW', 'CNY', 'HKD', 'SGD', 'AUD', 'CAD', 'CHF'];
@@ -143,14 +144,7 @@
   }
 
   function calcTotals(doc) {
-    const subtotal = (doc.items || []).reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-    const discVal = Number(doc.discountValue) || 0;
-    const discount = doc.discountType === 'fixed' ? discVal : subtotal * (discVal / 100);
-    const taxable = Math.max(0, subtotal - discount);
-    const tax = taxable * ((Number(doc.taxRate) || 0) / 100);
-    const shipping = Number(doc.shippingFee) || 0;
-    const total = taxable + tax + shipping;
-    return { subtotal, discount, tax, shipping, total };
+    return CALC.calcTotals(doc);
   }
 
   function escapeHtml(s) {
@@ -386,7 +380,15 @@
 
   function renderHistory() {
     const docsWrap = $('savedDocsWrap');
-    if (!store.docs.length) {
+    const q = ($('docSearchInput')?.value || '').trim().toLowerCase();
+    const typeFilter = $('docFilterType')?.value || 'all';
+    const filteredDocs = store.docs.filter((doc) => {
+      if (typeFilter !== 'all' && doc.type !== typeFilter) return false;
+      if (!q) return true;
+      const hay = `${doc.number || ''} ${doc.client?.name || ''} ${doc.issueDate || ''} ${doc.status || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (!filteredDocs.length) {
       docsWrap.innerHTML = `<div class="empty-state">${escapeHtml(t('emptyDocs'))}</div>`;
     } else {
       docsWrap.innerHTML = `<table class="data-table"><thead><tr>
@@ -396,7 +398,7 @@
         <th>${escapeHtml(t('lblIssueDate'))}</th>
         <th class="num">${escapeHtml(t('lblTotal'))}</th>
         <th></th>
-      </tr></thead><tbody>` + store.docs.map((doc) => {
+      </tr></thead><tbody>` + filteredDocs.map((doc) => {
         const tot = calcTotals(doc).total;
         const tk = doc.type === 'quote' ? 'docTypeQuote' : doc.type === 'receipt' ? 'docTypeReceipt' : 'docTypeInvoice';
         return `<tr>
@@ -438,15 +440,23 @@
   function renderLedger() {
     if (!IS_PRO) return;
     const rows = store.ledger || [];
-    let income = 0, expense = 0;
-    rows.forEach((r) => {
-      const a = Number(r.amount) || 0;
-      if (r.type === 'income') income += a; else expense += a;
-    });
     const cur = store.current.currency || 'USD';
-    $('kpiIncome').textContent = fmtMoney(income, cur);
-    $('kpiExpense').textContent = fmtMoney(expense, cur);
-    $('kpiNet').textContent = fmtMoney(income - expense, cur);
+    const groups = CALC.groupLedgerByCurrency(rows, cur);
+    const currencies = Object.keys(groups);
+    if (!currencies.length) {
+      $('kpiIncome').textContent = fmtMoney(0, cur);
+      $('kpiExpense').textContent = fmtMoney(0, cur);
+      $('kpiNet').textContent = fmtMoney(0, cur);
+    } else {
+      $('kpiIncome').innerHTML = currencies.map((c) => escapeHtml(fmtMoney(groups[c].income, c))).join('<br>');
+      $('kpiExpense').innerHTML = currencies.map((c) => escapeHtml(fmtMoney(groups[c].expense, c))).join('<br>');
+      $('kpiNet').innerHTML = currencies.map((c) => escapeHtml(fmtMoney(groups[c].net, c))).join('<br>');
+      const multi = currencies.length > 1;
+      ['kpiIncome', 'kpiExpense', 'kpiNet'].forEach((id) => {
+        $(id).style.fontSize = multi ? '18px' : '28px';
+        $(id).style.lineHeight = multi ? '1.35' : '';
+      });
+    }
 
     const wrap = $('ledgerTableWrap');
     if (!rows.length) {
@@ -508,11 +518,11 @@
       ['clientPhone', (v) => store.current.client.phone = v],
       ['clientTaxId', (v) => store.current.client.taxId = v],
       ['clientAddress', (v) => store.current.client.address = v],
-      ['discountType', (v) => store.current.discountType = v],
-      ['discountValue', (v) => store.current.discountValue = Number(v) || 0],
+      ['discountType', (v) => { store.current.discountType = v; if (v === 'percent') store.current.discountValue = CALC.clampNum(store.current.discountValue, 0, 100); }],
+      ['discountValue', (v) => store.current.discountValue = store.current.discountType === 'fixed' ? CALC.clampNum(v, 0) : CALC.clampNum(v, 0, 100)],
       ['taxLabel', (v) => store.current.taxLabel = v],
-      ['taxRate', (v) => store.current.taxRate = Number(v) || 0],
-      ['shippingFee', (v) => store.current.shippingFee = Number(v) || 0],
+      ['taxRate', (v) => store.current.taxRate = CALC.clampNum(v, 0, 100)],
+      ['shippingFee', (v) => store.current.shippingFee = CALC.clampNum(v, 0)],
       ['paymentInfo', (v) => store.current.paymentInfo = v],
       ['notes', (v) => store.current.notes = v]
     ];
@@ -603,7 +613,7 @@
       const idx = e.target.dataset.idx;
       const field = e.target.dataset.field;
       if (idx === undefined || !field) return;
-      store.current.items[Number(idx)][field] = field === 'desc' ? e.target.value : (Number(e.target.value) || 0);
+      store.current.items[Number(idx)][field] = field === 'desc' ? e.target.value : CALC.clampNum(e.target.value, 0);
       persist();
       renderPreview();
     });
@@ -620,7 +630,9 @@
     $('btnNewDoc').addEventListener('click', () => {
       const keepSender = { ...store.current.sender };
       const keepPayment = store.current.paymentInfo;
+      const newNum = CALC.nextDocNumber('invoice', store.docs, store.current.number);
       store.current = defaultDoc('invoice');
+      store.current.number = newNum;
       store.current.sender = keepSender;
       store.current.paymentInfo = keepPayment;
       persist();
@@ -728,7 +740,9 @@
         if (found) {
           const copy = JSON.parse(JSON.stringify(found));
           copy.id = uid();
-          copy.number = copy.number + '-COPY';
+          copy.number = CALC.nextDocNumber(copy.type, store.docs, store.current.number);
+          copy.issueDate = todayStr(0);
+          copy.status = 'draft';
           store.docs.unshift(copy);
           persist();
           renderHistory();
@@ -762,10 +776,20 @@
       }
     });
 
+    // Search & filter in Saved Documents
+    if ($('docSearchInput')) $('docSearchInput').addEventListener('input', renderHistory);
+    if ($('docFilterType')) $('docFilterType').addEventListener('change', renderHistory);
+
     // JSON Backup (Pro)
     $('btnExportJson').addEventListener('click', () => {
       if (!IS_PRO) { showToast(t('proLockedMsg')); return; }
-      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const payload = {
+        schemaVersion: 1,
+        app: 'FolioBill',
+        exportedAt: new Date().toISOString(),
+        ...store
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `foliobill-backup-${todayStr(0)}.json`;
@@ -781,8 +805,9 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (!parsed || !parsed.current) throw new Error('bad');
-          store = parsed;
+          const check = CALC.validateBackupPayload(parsed);
+          if (!check.ok) throw new Error(check.reason);
+          store = check.data;
           persist();
           syncFormFromDoc();
           renderClientQuickLoad();

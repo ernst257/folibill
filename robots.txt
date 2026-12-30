@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ernst257.github.io/folibill/sitemap.xml
